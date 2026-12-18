@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Đếm ngược – ngày quan trọng</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="description" content="Đếm ngược đến các ngày quan trọng.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Đếm ngược">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#0a0a0a;--card:#141414;--tx:#f5f5f2;--mut:#8a8a86;--bd:#2e2e2b;--ac:#ff5fa2;--onac:#0a0a0a;--warn:#ff8a7a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 16px/1.5 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+.hd{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1}
+h2{font-size:18px;font-weight:600;margin:32px 0 10px}
+.sub{color:var(--mut);margin:8px 0 0}
+.mut{color:var(--mut)}
+.hero{margin-top:22px;background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:22px 20px}
+.hero .nm{font-size:20px;font-weight:600;margin-top:2px;word-break:break-word}
+.hero .num{font-size:92px;line-height:1;font-weight:800;letter-spacing:-.05em;color:var(--ac);font-variant-numeric:tabular-nums;margin:10px 0 2px}
+.hero .num.t{font-size:48px;line-height:1.15;letter-spacing:-.03em}
+.hero .u{font-size:20px;font-weight:600}
+.in{width:100%;font:400 16px "Be Vietnam Pro",system-ui,sans-serif;padding:12px;border:2px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);margin-bottom:10px}
+.lbl{font-size:14px;color:var(--mut);margin:10px 0 6px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--ac)}
+.btn,.pill{font:600 15px "Be Vietnam Pro",system-ui,sans-serif;cursor:pointer;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:0 18px;min-height:44px}
+.btn.p{background:var(--ac);color:var(--onac);border-color:var(--ac)}
+.btn.wide{width:100%;margin-top:6px}
+.pill{border-radius:22px;font-size:14px;padding:0 14px}
+.err{min-height:22px;color:var(--warn);font-size:14px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border:1px solid var(--bd);border-radius:14px;margin-bottom:8px}
+.row>div{flex:1;min-width:0}
+.row b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row small{color:var(--mut);font-size:13px}
+.row .d{flex:none;text-align:right;font-weight:800;font-size:22px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.row .d span{display:block;font-size:12px;font-weight:400;color:var(--mut);letter-spacing:0}
+.row .d.s{color:var(--ac)}
+.row button{flex:none;min-width:44px;height:44px;border:0;background:none;color:var(--mut);font:inherit;font-size:14px;cursor:pointer}
+.row.past{opacity:.75}
+.empty{color:var(--mut);padding:18px;border:2px dashed var(--bd);border-radius:12px;text-align:center}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<div class="hd"><h1>Đếm ngược</h1><button class="pill" id="reset" type="button">Làm lại từ đầu</button></div>
+<p class="sub">Còn bao nhiêu ngày nữa tới ngày bạn mong chờ.</p>
+
+<div class="hero" id="hero"></div>
+
+<h2>Thêm ngày quan trọng</h2>
+<input id="nm" class="in" maxlength="40" placeholder="Tên, ví dụ Sinh nhật mẹ" aria-label="Tên sự kiện">
+<div class="lbl">Ngày</div>
+<input id="dt" class="in" type="date" aria-label="Ngày diễn ra">
+<label class="chk"><input id="yr" type="checkbox"> Lặp lại hằng năm (sinh nhật, kỷ niệm)</label>
+<div class="err" id="err" role="alert"></div>
+<button class="btn p wide" id="add" type="button">Thêm</button>
+
+<h2>Sắp tới</h2><div id="up"></div>
+<div id="pastbox"></div>
+</main>
+<script>
+const $=s=>document.querySelector(s),KEY='dem-nguoc-v1';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={e:[]},nid=1,sure=0,cd=0,showPast=false;
+const mid=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const parseD=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');return m?new Date(+m[1],+m[2]-1,+m[3]):null};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const plus=n=>{const d=mid(new Date());d.setDate(d.getDate()+n);return iso(d)};
+function eff(e,now){
+ const d=parseD(e.date);if(!d)return null;
+ if(e.yearly&&d<now){let y=now.getFullYear();let t=new Date(y,d.getMonth(),d.getDate());if(t<now)t=new Date(y+1,d.getMonth(),d.getDate());return t}
+ return d;
+}
+function items(){
+ const now=mid(new Date());
+ return S.e.map(e=>{const t=eff(e,now);return t?{e,t,days:Math.round((t-now)/864e5)}:null}).filter(Boolean);
+}
+const fd=t=>t.toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'});
+function big(days){return days===0?['Hôm nay','']:days===1?['Ngày mai','']:[String(days),'ngày nữa']}
+function row(x,past){
+ const a=past?[String(-x.days),'ngày trước']:big(x.days);
+ return `<div class="row${past?' past':''}"><div><b>${esc(x.e.name)}</b><small>${fd(x.t)}${x.e.yearly?' · hằng năm':''}</small></div><div class="d${!past&&x.days<=7?' s':''}">${a[0]}<span>${a[1]}</span></div><button type="button" data-de="${x.e.id}" aria-label="Xóa ${esc(x.e.name)}">${cd===x.e.id?'Xóa?':'✕'}</button></div>`;
+}
+function render(){
+ const all=items(),up=all.filter(x=>x.days>=0).sort((a,b)=>a.days-b.days),past=all.filter(x=>x.days<0).sort((a,b)=>b.days-a.days);
+ const n=up[0];
+ if(n){const b=big(n.days);$('#hero').innerHTML=`<div class="mut">Sự kiện gần nhất</div><div class="nm">${esc(n.e.name)}</div><div class="num${b[1]?'':' t'}">${b[0]}</div><div class="u">${b[1]}</div><div class="mut" style="margin-top:6px">${fd(n.t)}</div>`}
+ else $('#hero').innerHTML='<div class="mut">Chưa có sự kiện sắp tới.</div><div class="nm">Thêm một ngày ở bên dưới để bắt đầu đếm.</div>';
+ $('#up').innerHTML=up.length?up.map(x=>row(x,false)).join(''):'<div class="empty">Chưa có ngày nào sắp tới.</div>';
+ $('#pastbox').innerHTML=past.length?`<h2><button class="pill" type="button" id="tp" aria-expanded="${showPast}">${showPast?'Ẩn':'Xem'} ${past.length} sự kiện đã qua</button></h2>`+(showPast?past.map(x=>row(x,true)).join(''):''):'';
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){
+ try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&Array.isArray(j.e)){S=j;return}}catch(e){}
+ S={e:[{id:1,name:'Giáng sinh',date:'2026-12-25',yearly:true},{id:2,name:'Tết Dương lịch',date:'2027-01-01',yearly:true},{id:3,name:'Nộp báo cáo (mẫu)',date:plus(45),yearly:false},{id:4,name:'Sinh nhật bạn Lan (mẫu)',date:'2000-03-14',yearly:true},{id:5,name:'Chuyến đi Đà Lạt (mẫu)',date:plus(-9),yearly:false}]};
+}
+function add(){
+ const name=$('#nm').value.trim(),v=$('#dt').value;
+ if(!name){$('#err').textContent='Nhập tên sự kiện.';return}
+ if(!parseD(v)){$('#err').textContent='Chọn ngày diễn ra.';return}
+ S.e.push({id:nid++,name,date:v,yearly:$('#yr').checked});
+ $('#nm').value='';$('#dt').value='';$('#yr').checked=false;$('#err').textContent='';save();render();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='nm')add()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id==='add')return add();
+ if(b.id==='tp'){showPast=!showPast;render();return}
+ if(b.id==='reset'){
+  if(sure){S={e:[]};sure=0;b.textContent='Làm lại từ đầu';save();render()}
+  else{sure=1;b.textContent='Bấm lần nữa để xóa hết';setTimeout(()=>{sure=0;b.textContent='Làm lại từ đầu'},4000)}
+  return}
+ if(b.dataset.de){const id=+b.dataset.de;
+  if(cd===id){S.e=S.e.filter(x=>x.id!==id);cd=0;save()}else{cd=id;setTimeout(()=>{if(cd===id){cd=0;render()}},3000)}
+  render()}
+});
+load();
+nid=Math.max(0,...S.e.map(x=>x.id))+1;
+render();
+(async()=>{
+ if('serviceWorker' in navigator){try{await navigator.serviceWorker.register('sw.js')}catch(e){}}
+ try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
+})();
+</script>
+</body>
+</html>
